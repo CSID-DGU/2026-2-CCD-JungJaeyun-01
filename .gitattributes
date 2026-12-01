@@ -1,0 +1,2 @@
+# Keep Windows launchers byte-identical in clones and source ZIPs.
+*.bat -text

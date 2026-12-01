@@ -322,6 +322,7 @@ function PlaceCard({ place, selected, onSelect }: { place: Place; selected: bool
               <small>평점 정보 없음</small>
             )}
           </span>
+          {place.opening && <span className="place-opening">약속 시간 기준 · {place.opening}</span>}
           <span className="place-tags" title={place.reason}>
             {reasonTags(place).map((t) => (
               <span key={t} className="tag">{t}</span>
@@ -336,7 +337,6 @@ function PlaceCard({ place, selected, onSelect }: { place: Place; selected: bool
       <a className="place-link" href={kakaoPlaceUrl(place)} target="_blank" rel="noopener">
         카카오맵에서 보기 ↗
       </a>
-      {place.opening && <p>약속 시간 · {place.opening}</p>}
       <PlaceScoreExplain place={place} />
     </li>
   )
@@ -403,11 +403,13 @@ export default function ResultPanel({
 
       <section className="alternative"><h3>여긴 어때요?</h3>
         {data.regions[3] ? <button type="button" className="btn ghost" aria-pressed={selectedRegion === 3} onClick={() => onSelectRegion(3)}>
-          {data.regions[3].station.name} · 공평 추천 대비 {[
+          <strong>{data.regions[3].station.name}</strong>
+          <span className="compare-label">공평 추천과 비교</span>
+          <span className="compare-values">{[
             ['평균', data.regions[3].metrics.avg_minutes - data.regions[0].metrics.avg_minutes],
             ['최대', data.regions[3].metrics.max_minutes - data.regions[0].metrics.max_minutes],
             ['시간 격차', data.regions[3].fairness.gap_minutes - data.regions[0].fairness.gap_minutes],
-          ].map(([label, diff]) => label + ' ' + (Number(diff) > 0 ? '+' : '') + Number(diff).toFixed(1) + '분').join(' · ')}
+          ].map(([label, diff]) => <span key={label}>{label} <b>{Number(diff) > 0 ? '+' : ''}{Number(diff).toFixed(1)}분</b></span>)}</span>
         </button> : <p>이동 부담이 비슷한 다른 후보가 없어요.</p>}
       </section>
       <div className="tabs" role="tablist" aria-label="추천 지역" data-count={data.regions.length}>

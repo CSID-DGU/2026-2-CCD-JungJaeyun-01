@@ -252,11 +252,11 @@ function App() {
     if (patch.origin) bumpMotion('origins') // 출발지를 고르면 지도가 출발지들이 보이게 이동
   }
 
-  function addParticipant() {
+  function addParticipant(friend?: Pick<FormParticipant, 'friendId' | 'name' | 'origin'>) {
     setParticipants((list) =>
       list.length >= MAX_PARTICIPANTS
         ? list
-        : [...list, { key: nextKey.current++, name: `참여자 ${list.length + 1}`, age: '20s', origin: null }],
+        : [...list, { key: nextKey.current++, name: `참여자 ${list.length + 1}`, age: '20s', origin: null, ...friend }],
     )
   }
 

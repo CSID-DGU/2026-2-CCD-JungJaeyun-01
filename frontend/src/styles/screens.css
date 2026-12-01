@@ -302,3 +302,33 @@
 .tab-chip.fair { background: #e3f6ea; color: #137333; }
 .tabs button.active .tab-chip { background: rgba(255, 255, 255, 0.9); }
 .place-score small { white-space: nowrap; }
+
+/* Keep each comparison readable within the results panel. */
+.alternative .btn.ghost {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  padding: 10px 12px;
+  text-align: left;
+  white-space: normal;
+}
+.compare-label, .place-opening, .friend-entry small, .friend-picker p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.compare-values { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.compare-values > span { white-space: nowrap; }
+.place-main { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.place-body, .alternative, .picks-banner { word-break: keep-all; overflow-wrap: anywhere; }
+.place-tags .tag { max-width: 100%; white-space: normal; }
+.friend-picker { padding: 12px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.friend-picker summary { cursor: pointer; font-weight: 700; }
+.friend-picker summary svg { vertical-align: middle; color: var(--brand-dark); }
+.friend-picker p, .friend-entry { margin-top: 8px; }
+.friend-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.friend-entry > span { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
+.friend-entry small { display: block; }
+.transport-field { margin: 8px 0; }
+.save-friend { display: inline-flex; gap: 6px; align-items: center; align-self: flex-start; margin-top: 8px; }

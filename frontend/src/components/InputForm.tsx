@@ -1,4 +1,4 @@
-import { Beer, Coffee, MapPin, Plus, SearchX, Utensils, type LucideIcon } from 'lucide-react'
+import { Beer, Coffee, MapPin, Plus, SearchX, Star, Utensils, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { BRAND } from '../brand'
 import {
@@ -26,7 +26,7 @@ interface Props {
   loading: boolean
   submitError: string | null
   onChangeParticipant: (key: number, patch: Partial<FormParticipant>) => void
-  onAdd: () => void
+  onAdd: (friend?: Pick<FormParticipant, 'friendId' | 'name' | 'origin'>) => void
   onRemove: (key: number) => void
   onPurpose: (purpose: Purpose) => void
   onMeetingTime: (value: string) => void
@@ -44,7 +44,7 @@ export default function InputForm(props: Props) {
   const [friends, setFriends] = useState<Friend[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('meetpick.friends') ?? '[]')
-      return Array.isArray(saved) ? saved.filter(f => f?.id && f.origin && Number.isFinite(f.origin.lat) && Number.isFinite(f.origin.lng)) : []
+      return Array.isArray(saved) ? saved.filter(f => f?.id && typeof f.name === 'string' && f.origin && Number.isFinite(f.origin.lat) && Number.isFinite(f.origin.lng)) : []
     } catch { return [] }
   })
   const [saveError, setSaveError] = useState('')
@@ -57,6 +57,14 @@ export default function InputForm(props: Props) {
     } catch { setSaveError('이 브라우저에 즐겨찾기를 저장할 수 없어요.'); return false }
   }
   const count = participants.length
+
+  const emptySlot = participants.find(person =>
+    !person.origin && !person.friendId && /^참여자 \d+$/.test(person.name) && person.age === '20s' && !person.transport)
+  function includeFriend(friend: Friend) {
+    const details = { friendId: friend.id, name: friend.name, origin: friend.origin }
+    if (emptySlot) props.onChangeParticipant(emptySlot.key, details)
+    else props.onAdd(details)
+  }
 
   const peopleReady = participants.every((p) => p.name.trim() && p.origin)
   const ready = peopleReady && !!meetingTime
@@ -92,7 +100,28 @@ export default function InputForm(props: Props) {
           <h2>참여자 <span className="count-badge">{count}/{MAX_PARTICIPANTS}</span></h2>
         </div>
 
+        <details className="friend-picker">
+          <summary><Star size={16} aria-hidden="true" /> 즐겨찾기에서 참여자 추가 ({friends.length})</summary>
+          {friends.length === 0 && <p>참여자의 이름과 출발지를 입력한 뒤 ‘즐겨찾기에 저장’을 누르면 다음 모임에서 선택할 수 있어요.</p>}
+          {friends.map(friend => {
+            const included = participants.some(person => person.friendId === friend.id)
+            return <div className="friend-entry" key={friend.id}>
+              <span><strong>{friend.name}</strong><small>{friend.origin?.name}</small></span>
+              <button type="button" className="btn ghost" disabled={included || (!emptySlot && count >= MAX_PARTICIPANTS)}
+                onClick={() => includeFriend(friend)}>{included ? '참여 중' : '추가'}</button>
+              <button type="button" className="btn icon" aria-label={friend.name + ' 즐겨찾기 삭제'} onClick={() => {
+                if (persist(friends.filter(item => item.id !== friend.id)))
+                  participants.filter(person => person.friendId === friend.id).forEach(person => props.onChangeParticipant(person.key, {friendId: undefined}))
+              }}>삭제</button>
+            </div>
+          })}
+        </details>
+        {saveError && <p role="alert">{saveError}</p>}
+
         {participants.map((p, i) => {
+          const saved = friends.find(friend => friend.id === p.friendId)
+          const unchanged = saved && saved.name === p.name.trim() && saved.origin?.name === p.origin?.name
+            && saved.origin?.lat === p.origin?.lat && saved.origin?.lng === p.origin?.lng && saved.origin?.address === p.origin?.address
           const err = errors[p.key]
           const color = PARTICIPANT_COLORS[i]
           return (
@@ -136,34 +165,14 @@ export default function InputForm(props: Props) {
                   </select>
                 </label>
               </div>
-              <div className="row friend-tools">
-                <label className="field">친구 즐겨찾기
-                  <select value={p.friendId ?? ''} onChange={e => {
-                    const friend = friends.find(f => f.id === e.target.value)
-                    props.onChangeParticipant(p.key, friend
-                      ? {friendId: friend.id, name: friend.name, origin: friend.origin}
-                      : {friendId: undefined})
-                  }}>
-                    <option value="">직접 입력</option>
-                    {friends.map(f => <option key={f.id} value={f.id}>{f.name} · {f.origin?.name}</option>)}
-                  </select>
-                </label>
-                <button type="button" className="btn ghost" disabled={!p.name.trim() || !p.origin} onClick={() => {
-                  const id = p.friendId || String(Date.now())
-                  if (persist([...friends.filter(f => f.id !== id), { id, name: p.name.trim(), origin: p.origin }]))
-                    props.onChangeParticipant(p.key, {friendId: id})
-                }}>{p.friendId ? '친구 수정 저장' : '친구 저장'}</button>
-                {p.friendId && <button type="button" className="btn ghost" onClick={() => {
-                  if (persist(friends.filter(f => f.id !== p.friendId)))
-                    participants.filter(other => other.friendId === p.friendId).forEach(other => props.onChangeParticipant(other.key, {friendId: undefined}))
-                }}>즐겨찾기 삭제</button>}
+              <div className="row transport-field">
                 <label className="field">이동수단
                   <select value={p.transport ?? 'transit'} onChange={e => props.onChangeParticipant(p.key, {transport: e.target.value === 'car' ? 'car' : 'transit'})}>
                     <option value="transit">대중교통</option><option value="car">자동차</option>
                   </select>
                 </label>
               </div>
-              {saveError && <p role="alert">{saveError}</p>}
+
               {err?.name && <p className="field-error">{err.name}</p>}
 
               <div className="field">
@@ -177,13 +186,18 @@ export default function InputForm(props: Props) {
                     onChange={(hit) => props.onChangeParticipant(p.key, { origin: hit })}
                   />
                 </div>
+                <button type="button" className="btn ghost save-friend" disabled={!p.name.trim() || !p.origin || !!unchanged} onClick={() => {
+                  const id = saved?.id ?? String(Date.now())
+                  if (persist([...friends.filter(friend => friend.id !== id), { id, name: p.name.trim(), origin: p.origin }]))
+                    props.onChangeParticipant(p.key, {friendId: id})
+                }}><Star size={14} aria-hidden="true" />{unchanged ? '즐겨찾기에 저장됨' : saved ? '즐겨찾기 변경 저장' : '즐겨찾기에 저장'}</button>
                 {err?.origin && <p className="field-error">{err.origin}</p>}
               </div>
             </div>
           )
         })}
 
-        <button type="button" className="add-card" onClick={props.onAdd} disabled={count >= MAX_PARTICIPANTS}>
+        <button type="button" className="add-card" onClick={() => props.onAdd()} disabled={count >= MAX_PARTICIPANTS}>
           <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
           {count >= MAX_PARTICIPANTS ? `최대 ${MAX_PARTICIPANTS}명까지 추가할 수 있어요` : '참여자 추가'}
         </button>

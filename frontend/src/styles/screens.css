@@ -344,3 +344,39 @@
   .map-note.error .state-message { padding: 8px; max-width: none; }
   .map-note.error .state-art { display: none; }
 }
+
+.rank-basis {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;
+  margin: 12px 0; font-size: 13px; color: var(--gray-700);
+}
+.rank-basis .chip { flex: none; white-space: nowrap; }
+.rank-basis small { flex-basis: 100%; font-size: 12px; line-height: 1.5; word-break: keep-all; }
+.travel-overview, .discovery-card {
+  min-width: 0; margin: 12px 0; padding: 16px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--panel); word-break: keep-all; overflow-wrap: anywhere;
+}
+.travel-overview h3, .discovery-card h3 {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0;
+}
+.travel-overview h3 { font-size: 17px; }
+.travel-overview h3 small { font-size: 12px; color: var(--accent-dark); }
+.travel-metrics {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 0;
+}
+.travel-metrics > div { padding: 0 4px; text-align: center; }
+.travel-metrics > div + div { border-left: 1px solid var(--line); }
+.travel-metrics dt { font-size: 12px; color: var(--gray-700); line-height: 1.45; }
+.travel-metrics dd { margin: 4px 0 0; font-size: 21px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.travel-metrics dd small { margin-left: 2px; font-size: 12px; }
+.discovery-card { border-color: #f2cec8; background: linear-gradient(155deg,var(--brand-soft),white 60%); }
+.discovery-card h3 { color: #a7362c; font-size: 14px; }
+.discovery-card h4 { margin: 10px 0 4px; font-size: 23px; line-height: 1.25; }
+.discovery-card p { margin: 6px 0; font-size: 14px; color: var(--gray-700); line-height: 1.55; }
+.discovery-comparison { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.discovery-comparison > strong { font-size: 12px; color: var(--gray-700); }
+.discovery-comparison dd { font-size: 17px; }
+.discovery-action { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+  margin-top: 14px; min-height: 44px; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--brand-soft);
+  color: #962e25; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.discovery-action:hover, .discovery-action[aria-pressed="true"] { background: #ffded8; }
+.discovery-action:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }

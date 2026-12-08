@@ -1,4 +1,4 @@
-import { Beer, Clock, Coffee, Crown, MapPinOff, Scale, Star, TriangleAlert, TrendingUp, Utensils } from 'lucide-react'
+import { ArrowRight, Compass, Beer, Clock, Coffee, Crown, MapPinOff, Scale, Star, TriangleAlert, TrendingUp, Utensils } from 'lucide-react'
 import { placeKind } from '../categoryKind'
 import { PARTICIPANT_COLORS, PURPOSE_OPTIONS } from '../constants'
 import type { RouteSelection, SegmentFocus } from '../map/types'
@@ -370,6 +370,8 @@ export default function ResultPanel({
   liveMode,
   onToggleLive,
 }: Props) {
+  const winner = data.regions[0]
+  const alternative = data.regions[3]
   const region = data.regions[selectedRegion]
   const maxMinutes = Math.max(...data.regions.flatMap((r) => r.participants.map((p) => p.minutes)), ...Object.values(routes).map((e) => (e.status === 'ok' ? e.route.totalMinutes : 0)))
   const purposeLabel = PURPOSE_OPTIONS.find((o) => o.value === data.meta.purpose)?.label ?? ''
@@ -409,19 +411,35 @@ export default function ResultPanel({
 
       <PicksBanner picks={data.meta.picks} regions={data.regions} onSelect={onSelectRegion} />
 
-      <p>{data.regions[0].reason}</p>
-      <section className="alternative"><h3>여긴 어때요?</h3>
-        {data.regions[3] ? <button type="button" className="btn ghost" aria-pressed={selectedRegion === 3} onClick={() => onSelectRegion(3)}>
-          <strong>{neighborhoods[data.regions[3].station.name] ?? data.regions[3].station.name.replace(/역$/, '')} 일대</strong>
-          <span>{data.meta.discovery_reason}</span>
-          <span className="compare-label">공평 추천과 비교</span>
-          <span className="compare-values">{[
-            ['평균', data.regions[3].metrics.avg_minutes - data.regions[0].metrics.avg_minutes],
-            ['최대', data.regions[3].metrics.max_minutes - data.regions[0].metrics.max_minutes],
-            ['시간 격차', data.regions[3].fairness.gap_minutes - data.regions[0].fairness.gap_minutes],
-          ].map(([label, diff]) => <span key={label}>{label} <b>{Math.abs(Number(diff)) < 0.05 ? '동일' : Math.abs(Number(diff)).toFixed(1) + '분 ' + (Number(diff) > 0 ? '늘어남' : '줄어듦')}</b></span>)}</span>
-          <span>{data.regions[3].station.name} 경로·가게 보기 ›</span>
-        </button> : <p>이동 부담이 비슷한 다른 후보가 없어요.</p>}
+      <section className="travel-overview" aria-label="이동시간 종합 1위">
+        <h3>{winner.station.name} <small>이동시간 종합 {winner.rank}위</small></h3>
+        <dl className="travel-metrics">
+          {([['평균 이동시간', winner.metrics.avg_minutes], ['최대 이동시간', winner.metrics.max_minutes], ['이동시간 편차', winner.metrics.std_minutes]] as const).map(([label, minutes]) =>
+            <div key={label}><dt>{label}</dt><dd>{Number(minutes.toFixed(1))}<small>분</small></dd></div>
+          )}
+        </dl>
+      </section>
+      <section className="discovery-card" aria-label="다른 지역 추천">
+        <h3><Compass size={19} aria-hidden="true" />여긴 어때요?</h3>
+        {alternative ? <>
+          <h4>{neighborhoods[alternative.station.name] ?? alternative.station.name.replace(/역$/, '')} 일대</h4>
+          <p>{data.meta.discovery_reason}</p>
+          <div className="discovery-comparison">
+            <strong>공평 추천 · {winner.station.name}과 비교</strong>
+            <dl className="travel-metrics">
+              {([['평균 시간', alternative.metrics.avg_minutes - winner.metrics.avg_minutes],
+                ['최대 시간', alternative.metrics.max_minutes - winner.metrics.max_minutes],
+                ['시간 격차', alternative.fairness.gap_minutes - winner.fairness.gap_minutes]] as const).map(([label, diff]) =>
+                <div key={label}><dt>{label}</dt><dd>{Math.abs(diff) < 0.05 ? '동일' : <>
+                  {diff > 0 ? '+' : '−'}{Number(Math.abs(diff).toFixed(1))}<small>분</small>
+                </>}</dd></div>
+              )}
+            </dl>
+          </div>
+          <button className="discovery-action" type="button" aria-pressed={selectedRegion === 3} onClick={() => onSelectRegion(3)}>
+            {alternative.station.name} 경로·가게 {selectedRegion === 3 ? '보는 중' : '보기'}<ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </> : <p>이동 부담이 비슷한 다른 후보가 없어요.</p>}
       </section>
       <details className="candidate-comparison">
         <summary>최종 비교 후보 {data.meta.comparison.length}곳 · 이동시간 비교</summary>

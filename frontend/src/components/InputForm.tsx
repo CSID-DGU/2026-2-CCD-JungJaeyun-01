@@ -230,10 +230,10 @@ export default function InputForm(props: Props) {
             )
           })}
         </div>
-        <p className="transport">
-          지역 순위 산정 기준 <span className="chip">대중교통</span>
-          <small>지역 순위는 모든 참여자의 대중교통 이동시간을 기준으로 계산해요.</small>
-        </p>
+        <div className="rank-basis">
+          <strong>지역 순위 산정 기준</strong><span className="chip">대중교통</span>
+          <small>모든 참여자의 대중교통 이동시간으로 지역 순위를 계산해요.</small>
+        </div>
 
         <div className="field meeting">
           <label htmlFor="meeting-time">약속 시간</label>

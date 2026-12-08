@@ -420,12 +420,12 @@ export default function ResultPanel({
         </dl>
       </section>
       <section className="discovery-card" aria-label="다른 지역 추천">
-        <h3><Compass size={19} aria-hidden="true" />여긴 어때요?</h3>
+        <h3><span className="discovery-icon"><Compass size={19} aria-hidden="true" /></span>여긴 어때요?</h3>
         {alternative ? <>
           <h4>{neighborhoods[alternative.station.name] ?? alternative.station.name.replace(/역$/, '')} 일대</h4>
           <p>{data.meta.discovery_reason}</p>
           <div className="discovery-comparison">
-            <strong>공평 추천 · {winner.station.name}과 비교</strong>
+            <strong>공평 추천({winner.station.name}) 대비</strong>
             <dl className="travel-metrics">
               {([['평균 시간', alternative.metrics.avg_minutes - winner.metrics.avg_minutes],
                 ['최대 시간', alternative.metrics.max_minutes - winner.metrics.max_minutes],

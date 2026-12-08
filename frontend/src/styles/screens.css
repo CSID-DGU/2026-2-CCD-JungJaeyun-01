@@ -345,12 +345,14 @@
   .map-note.error .state-art { display: none; }
 }
 
-.rank-basis {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;
-  margin: 12px 0; font-size: 13px; color: var(--gray-700);
+.rank-basis { display: grid; justify-items: start; gap: 5px; margin: 12px 0; color: var(--gray-700); }
+.rank-basis-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.rank-basis-title .basis-mode {
+  display: inline-block; flex: 0 0 auto; width: max-content; white-space: nowrap;
+  padding: 3px 9px; border-radius: var(--radius-pill); color: var(--accent-dark); background: var(--accent-soft);
+  font-size: 12px; line-height: 1.4; font-weight: 700;
 }
-.rank-basis .chip { flex: none; white-space: nowrap; }
-.rank-basis small { flex-basis: 100%; font-size: 12px; line-height: 1.5; word-break: keep-all; }
+.rank-basis small { font-size: 12px; line-height: 1.5; word-break: keep-all; }
 .travel-overview, .discovery-card {
   min-width: 0; margin: 12px 0; padding: 16px; border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--panel); word-break: keep-all; overflow-wrap: anywhere;
@@ -368,15 +370,20 @@
 .travel-metrics dt { font-size: 12px; color: var(--gray-700); line-height: 1.45; }
 .travel-metrics dd { margin: 4px 0 0; font-size: 21px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .travel-metrics dd small { margin-left: 2px; font-size: 12px; }
-.discovery-card { border-color: #f2cec8; background: linear-gradient(155deg,var(--brand-soft),white 60%); }
-.discovery-card h3 { color: #a7362c; font-size: 14px; }
-.discovery-card h4 { margin: 10px 0 4px; font-size: 23px; line-height: 1.25; }
-.discovery-card p { margin: 6px 0; font-size: 14px; color: var(--gray-700); line-height: 1.55; }
-.discovery-comparison { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
-.discovery-comparison > strong { font-size: 12px; color: var(--gray-700); }
-.discovery-comparison dd { font-size: 17px; }
+.discovery-card {
+  padding: 18px; background: linear-gradient(155deg, var(--brand-soft), #fff 62%);
+  border-color: #eac7c0; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+.discovery-card h3 { color: #91362d; font-size: 15px; }
+.discovery-icon { display: inline-grid; place-items: center; width: 30px; height: 30px;
+  border-radius: 50%; background: #fff; border: 1px solid #efd2cc; }
+.discovery-card h4 { margin: 14px 0 5px; font-size: 24px; letter-spacing: -.035em; line-height: 1.25; }
+.discovery-card p { margin: 6px 0; font-size: 14px; color: var(--gray-700); line-height: 1.6; }
+.discovery-comparison { margin-top: 14px; padding: 12px 8px; border-radius: 12px; background: var(--gray-50); }
+.discovery-comparison > strong { display: block; padding-inline: 5px; font-size: 12px; color: var(--gray-700); }
+.discovery-comparison dd { font-size: 17px; white-space: nowrap; }
 .discovery-action { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
-  margin-top: 14px; min-height: 44px; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--brand-soft);
-  color: #962e25; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.discovery-action:hover, .discovery-action[aria-pressed="true"] { background: #ffded8; }
+  margin-top: 14px; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 10px; background: #ac3c31;
+  color: white; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.discovery-action:hover, .discovery-action[aria-pressed="true"] { background: #892e25; }
 .discovery-action:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }

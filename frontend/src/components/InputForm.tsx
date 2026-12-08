@@ -231,7 +231,7 @@ export default function InputForm(props: Props) {
           })}
         </div>
         <div className="rank-basis">
-          <strong>지역 순위 산정 기준</strong><span className="chip">대중교통</span>
+          <div className="rank-basis-title"><strong>지역 순위 산정 기준</strong><span className="basis-mode">대중교통</span></div>
           <small>모든 참여자의 대중교통 이동시간으로 지역 순위를 계산해요.</small>
         </div>
 

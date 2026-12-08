@@ -91,7 +91,7 @@ def rank_places(
     out = []
     for rank, (place, result, rating) in enumerate(sorted(final, key=_sort_key), 1):
         out.append(PlaceOut(
-            opening=opening_status(rating.hours, meeting_time) if request.purpose == "meal" else None,
+            opening=opening_status(rating.hours, meeting_time),
             rank=rank, id=place.id, name=place.name, category=place.category_name,
             address=place.address, lat=place.lat, lng=place.lng, distance_m=place.distance_m,
             url=place.url, phone=place.phone, score=round(result.score, 4),
@@ -118,10 +118,10 @@ def build_picks(regions: Sequence[RegionWithPlacesOut], config: RegionConfig) ->
     fair = next(r for r in regions if r.rank == fair_rank)
     sat = next(r for r in regions if r.rank == sat_rank)
     if differs:
-        summary = (f"이동이 가장 공평한 곳은 {fair.station.name}, 공평함이 크게 떨어지지 않는 범위에서 장소가 가장 좋은 곳은 "
+        summary = (f"이동시간 종합 1위는 {fair.station.name}, 공평함이 크게 떨어지지 않는 범위에서 장소가 가장 좋은 곳은 "
                    f"{sat.station.name}({sat.rank}위)예요. 이동시간 차이는 {sat.fairness.gap_minutes:.0f}분 vs {fair.fairness.gap_minutes:.0f}분이에요.")
     else:
-        summary = f"이동이 가장 공평한 {fair.station.name}이 장소 만족도도 가장 높아서 한 곳만 추천해요."
+        summary = f"이동시간 기준 1위와 장소까지 고려한 추천이 {fair.station.name}으로 같아요."
     return PicksOut(fair_rank=fair_rank, satisfaction_rank=sat_rank, differs=differs,
                     tolerance_score=rules.tolerance_score, max_extra_minutes=rules.max_extra_minutes, summary=summary)
 

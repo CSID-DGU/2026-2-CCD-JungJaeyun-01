@@ -13,7 +13,13 @@ import { FairnessBadge, PicksBanner, PlaceScoreExplain, RegionScoreExplain } fro
 import StateMessage from './StateMessage'
 
 import type { FormParticipant } from '../validate'
-import CarRow from './CarRow'
+import { fmtClock, fmtDay } from '../meeting'
+import DriveDetail from './DriveDetail'
+
+const neighborhoods: Record<string, string> = {
+  경복궁역: '서촌', 독립문역: '독립문·영천시장', 신당역: '신당동', 문래역: '문래동',
+  한강진역: '한남동', 녹사평역: '경리단길', 선유도역: '양평동·선유도', 신용산역: '용리단길',
+}
 
 interface Props {
   people: FormParticipant[]
@@ -172,6 +178,7 @@ function RouteDetail({ entry, travel, index, color, origin, destinationName, mee
 }
 
 function TravelBars({
+  destinationName,
   people, swapRoute,
   region,
   maxMinutes,
@@ -186,6 +193,7 @@ function TravelBars({
   onLoadRoute,
   liveMode,
 }: {
+  destinationName: string
   people: FormParticipant[]
   swapRoute: (index: number) => void
   region: Region
@@ -217,8 +225,7 @@ function TravelBars({
       <ul className="bars" aria-label="참여자별 이동시간" key={region.station.id}>
         {region.participants.map((p, i) => {
           const person = people[i]
-          if (person?.transport === 'car' && person.origin)
-            return <CarRow key={region.station.id + i} person={person} stationId={region.station.id} />
+          const car = person?.transport === 'car'
           const detail = routes[routeKey(region.station.id, i)]
           const loaded = detail?.status === 'ok' ? detail : null
           const open = routeSelection === 'all' || routeSelection === i
@@ -236,7 +243,7 @@ function TravelBars({
                   {p.name}
                 </span>
                 <span className="bar-track">
-                  {(() => {
+                  {car ? <span className="transport-tag">자동차</span> : (() => {
                     const e = routes[routeKey(region.station.id, i)]
                     const widthPct = (shownMinutes(p, e) / maxMinutes) * 100
                     return e?.status === 'ok' && e.route.source !== 'estimate' ? (
@@ -252,9 +259,9 @@ function TravelBars({
                   })()}
                 </span>
                 <span className="bar-value">
-                  {fmt(shownMinutes(p, routes[routeKey(region.station.id, i)]))}분{p.is_estimated && <em className="badge">추정</em>}
+                  {car ? (loaded ? fmt(loaded.route.totalMinutes) + '분' : detail?.status === 'error' ? '조회 실패' : open ? '조회 중' : '미조회') : fmt(shownMinutes(p, detail)) + '분'}{!car && p.is_estimated && (!loaded || loaded.route.source === 'estimate') && <em className="badge">추정</em>}
                 </span>
-                {loaded && <small>{loaded.route.segments.filter(s => s.mode !== 'WALK').map(s => s.lineName).filter(Boolean).join(' → ') || '도보'} · 환승 {loaded.route.transfers}회</small>}
+                {loaded && !car && <small className="transit-summary">{loaded.route.segments.filter(s => s.mode !== 'WALK').map(s => s.lineName).filter(Boolean).join(' → ') || '도보'} · 환승 {loaded.route.transfers}회</small>}
                 <span className="route-cta" aria-hidden="true">{open ? '경로 닫기 ▴' : '경로 보기 ›'}</span>
               </button>
               <div className="route-detail" aria-hidden={!open}>
@@ -262,8 +269,9 @@ function TravelBars({
                   {open && loaded?.other && <button type="button" className="btn ghost" onClick={() => swapRoute(i)}>
                     {loaded.other.transfers < loaded.route.transfers ? '환승이 적은 경로' : '시간이 짧은 경로'} · {loaded.other.totalMinutes}분 · 환승 {loaded.other.transfers}회
                   </button>}
-                  <RouteDetail
-                    entry={open ? routes[routeKey(region.station.id, i)] : undefined}
+                  {open && (car ? <DriveDetail entry={detail} origin={person.origin?.name ?? p.name}
+                    destination={destinationName} retry={() => onLoadRoute(i)} /> : <RouteDetail
+                    entry={detail}
                     travel={p}
                     index={i}
                     color={PARTICIPANT_COLORS[i]}
@@ -275,7 +283,7 @@ function TravelBars({
                     onFocusSegment={onFocusSegment}
                     onLoadRoute={onLoadRoute}
                     liveMode={liveMode}
-                  />
+                  />)}
                 </div>
               </div>
             </li>
@@ -322,7 +330,7 @@ function PlaceCard({ place, selected, onSelect }: { place: Place; selected: bool
               <small>평점 정보 없음</small>
             )}
           </span>
-          {place.opening && <span className="place-opening">약속 시간 기준 · {place.opening}</span>}
+          <span className="place-opening">{!place.opening || place.opening === '확인 필요' ? '영업정보 확인 필요' : place.opening}</span>
           <span className="place-tags" title={place.reason}>
             {reasonTags(place).map((t) => (
               <span key={t} className="tag">{t}</span>
@@ -384,34 +392,45 @@ export default function ResultPanel({
           ← 조건 다시 입력
         </button>
         <span className="chip">
-          {purposeLabel} · {region.participants.length}명 · 지역 순위는 대중교통 기준
+          {purposeLabel} · {region.participants.length}명 · 지역 순위 · 전원 대중교통 기준
         </span>
       </header>
 
-      <div className="live-bar">
+      {people.some(p => p.transport !== 'car') && <div className="live-bar">
         <button type="button" className={`btn ${liveMode ? 'live-on' : 'ghost'}`} aria-pressed={liveMode} onClick={onToggleLive}>
           {liveMode ? '● 실시간 도착정보 끄기' : '실시간 도착정보 활성화'}
         </button>
         <span className="live-hint">
           {liveMode
             ? '지금 기준 다음 열차·버스를 30초마다 갱신해요 (경로를 펼치면 승차역 옆에 표시)'
-            : '누르면 승차역의 실시간 도착 정보를 보여줘요. 출발 30분 전부터는 자동으로 켜져요.'}
+            : '지금 기준 도착정보를 확인할 수 있어요. 출발 30분 전부터는 자동으로 켜져요.'}
         </span>
-      </div>
+      </div>}
 
       <PicksBanner picks={data.meta.picks} regions={data.regions} onSelect={onSelectRegion} />
 
+      <p>{data.regions[0].reason}</p>
       <section className="alternative"><h3>여긴 어때요?</h3>
         {data.regions[3] ? <button type="button" className="btn ghost" aria-pressed={selectedRegion === 3} onClick={() => onSelectRegion(3)}>
-          <strong>{data.regions[3].station.name}</strong>
+          <strong>{neighborhoods[data.regions[3].station.name] ?? data.regions[3].station.name.replace(/역$/, '')} 일대</strong>
+          <span>{data.meta.discovery_reason}</span>
           <span className="compare-label">공평 추천과 비교</span>
           <span className="compare-values">{[
             ['평균', data.regions[3].metrics.avg_minutes - data.regions[0].metrics.avg_minutes],
             ['최대', data.regions[3].metrics.max_minutes - data.regions[0].metrics.max_minutes],
             ['시간 격차', data.regions[3].fairness.gap_minutes - data.regions[0].fairness.gap_minutes],
-          ].map(([label, diff]) => <span key={label}>{label} <b>{Number(diff) > 0 ? '+' : ''}{Number(diff).toFixed(1)}분</b></span>)}</span>
+          ].map(([label, diff]) => <span key={label}>{label} <b>{Math.abs(Number(diff)) < 0.05 ? '동일' : Math.abs(Number(diff)).toFixed(1) + '분 ' + (Number(diff) > 0 ? '늘어남' : '줄어듦')}</b></span>)}</span>
+          <span>{data.regions[3].station.name} 경로·가게 보기 ›</span>
         </button> : <p>이동 부담이 비슷한 다른 후보가 없어요.</p>}
       </section>
+      <details className="candidate-comparison">
+        <summary>최종 비교 후보 {data.meta.comparison.length}곳 · 이동시간 비교</summary>
+        <table><caption>전원 대중교통 기준 · 단위 분</caption><thead><tr>{['MeetPick', '지역', '평균', '최장', '최장−최단'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+          <tbody>{data.meta.comparison.map(row => <tr key={row.id}><td>{row.rank}위</td>
+            <th scope="row">{row.name}{row.lowest_average && <small>평균 1위</small>}{row.estimated && <small>추정 포함</small>}</th>
+            <td>{row.avg.toFixed(1)}</td><td>{row.maximum.toFixed(1)}</td><td>{row.gap.toFixed(1)}</td></tr>)}</tbody>
+        </table>
+      </details>
       <div className="tabs" role="tablist" aria-label="추천 지역" data-count={data.regions.length}>
         {data.regions.slice(0, 3).map((r, i) => (
           <button
@@ -441,14 +460,14 @@ export default function ResultPanel({
         {region.station.lines.length > 0 && <p className="lines">{region.station.lines.join(' · ')}</p>}
         <p className={`source-line${travelSource === 'estimate' ? ' estimate' : ''}`}>
           {travelSource === 'estimate'
-            ? '이동시간: 지하철 그래프 추정값'
-            : `이동시간: ${travelSource === 'google' ? 'Google' : 'ODsay'} 실제 경로 기준 (후보 ${phase2.candidates}곳 중 최종 ${data.regions.length}곳)`}
+            ? '지역 순위 산정 기준 · 지하철 추정 시간'
+            : `지역 순위 산정 기준 · ${travelSource === 'google' ? 'Google' : 'ODsay'} 실제 경로 기준 (후보 ${phase2.candidates}곳 중 최종 ${data.regions.length}곳)`}
         </p>
         {rankChange && <p className="rank-change">{rankChange}</p>}
         <p className="reason bubble">{region.reason}</p>
         <RegionScoreExplain region={region} weights={data.meta.weights} />
 
-        <TravelBars people={people} swapRoute={swapRoute}
+        <TravelBars destinationName={region.places.find(p => p.id === selectedPlaceId)?.name ?? region.station.name} people={people} swapRoute={swapRoute}
           region={region}
           maxMinutes={maxMinutes}
           routeSelection={routeSelection}
@@ -481,6 +500,7 @@ export default function ResultPanel({
 
       <section className="places">
         <h3>이 지역 추천 장소 {region.places.length > 0 && `Top ${region.places.length}`}</h3>
+        <p>{fmtDay(data.meta.meeting_time)} {fmtClock(data.meta.meeting_time)} 기준 · 영업 예상인 곳부터 표시해요.</p>
         {region.places.length === 0 ? (
           <StateMessage Icon={MapPinOff} title="이 근처엔 조건에 맞는 장소가 없어요">
             다른 지역 탭을 눌러보거나, 모임 목적을 바꿔서 다시 추천받아 보세요.

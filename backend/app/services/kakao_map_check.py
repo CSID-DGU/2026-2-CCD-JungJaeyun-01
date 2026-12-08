@@ -7,7 +7,7 @@
 import re
 from dataclasses import dataclass
 
-import httpx2 as httpx
+import httpx
 
 SDK_URL = "https://dapi.kakao.com/v2/maps/sdk.js"
 

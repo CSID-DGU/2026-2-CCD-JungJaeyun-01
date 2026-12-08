@@ -8,7 +8,7 @@ import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-import httpx2 as httpx
+import httpx
 
 logger = logging.getLogger(__name__)
 

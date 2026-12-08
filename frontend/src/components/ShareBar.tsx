@@ -43,6 +43,14 @@ export default function ShareBar({ text, url, loggedIn }: Props) {
     <div className="share-bar">
       <div className="share-buttons">
         <button type="button" className="btn kakao" onClick={share}>카카오톡으로 공유</button>
+        <button type="button" className="btn ghost" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(url)
+            setStatus({kind: 'ok', message: '추천 링크를 복사했어요.'})
+          } catch {
+            setStatus({kind: 'error', message: '링크를 길게 누르거나 우클릭해서 복사해 주세요.'})
+          }
+        }}>링크 복사</button>
         <button type="button" className="btn ghost" onClick={toMe} disabled={busy}>
           {busy ? '보내는 중…' : '나에게 보내기'}
         </button>
@@ -50,6 +58,7 @@ export default function ShareBar({ text, url, loggedIn }: Props) {
       {status && (
         <p className={`share-status ${status.kind}`} role="status">
           {status.message}
+          {status.kind === 'error' && <> <a href={url}>추천 링크</a></>}
           {status.kind === 'login' && <> <a href="/auth/kakao/login">카카오로 로그인</a></>}
         </p>
       )}

@@ -271,6 +271,13 @@ export default function MapView(props: Props) {
     }
   }, [status, origins, regions, selectedRegion, selectedPlaceId, routeSelection, viewMode, motion.id, motion.kind, onSelectRegion, onSelectPlace])
 
+  const activeRegion = regions[selectedRegion]
+  const loadingSelection = activeRegion && selectedIndexes(props).some(i =>
+    props.routes[routeKey(activeRegion.station.id, i)]?.status === 'loading')
+  useEffect(() => {
+    if (loadingSelection) routeLayer.current?.clear()
+  }, [loadingSelection])
+
   // 2-1) 결과 직후 기본 경로: 카메라 이동(검색 연출)을 끊지 않도록 별도 신호로 선만 그린다. 시점은 참여자 전원 + 추천 지역이 다 보이는 그대로.
   const autoTick = props.autoRouteTick ?? 0
   useEffect(() => {

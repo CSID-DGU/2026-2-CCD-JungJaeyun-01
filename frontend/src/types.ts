@@ -12,6 +12,7 @@ export interface PlaceHit {
 }
 
 export interface RecommendRequest {
+  shared_region_id?: string
   recent_regions?: string[]
   participants: { name: string; lat: number; lng: number; age_group: AgeGroup }[]
   purpose: Purpose
@@ -25,7 +26,7 @@ export interface LatLng {
 }
 
 /** 경로 API 종류와 무관한 공통 경로 스키마 (백엔드가 Google/ODsay/추정 결과를 이 형식으로 변환한다) */
-export type RouteMode = 'WALK' | 'SUBWAY' | 'BUS'
+export type RouteMode = 'DRIVE' | 'WALK' | 'SUBWAY' | 'BUS'
 
 export interface RouteSegment {
   mode: RouteMode
@@ -64,7 +65,8 @@ export interface Route {
   transfers: number
   segments: RouteSegment[]
   /** google: 실제 경로 / estimate: 지하철 그래프 추정 경로 */
-  source: 'google' | 'estimate' | 'odsay'
+  source: 'google' | 'estimate' | 'odsay' | 'kakao'
+  drive?: {roads: string[]; distance: number; taxi: number | null}
   /** 집을 나서는 시각 / 도착지 도착 시각 (KST ISO 8601, 추정 경로는 null) */
   departureTime: string | null
   arrivalTime: string | null
@@ -147,6 +149,8 @@ export interface RecommendResponse {
   regions: Region[]
   meta: {
     purpose: Purpose
+    discovery_reason: string
+    comparison: { id: string; name: string; rank: number; avg: number; maximum: number; gap: number; estimated: boolean; lowest_average: boolean }[]
     candidate_count: number
     /** 실제로 쓴 약속 시간 (KST ISO 8601) */
     meeting_time: string

@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-import httpx2 as httpx
+import httpx
 from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]

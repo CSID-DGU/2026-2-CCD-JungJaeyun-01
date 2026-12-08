@@ -14,7 +14,7 @@ export function loadKakaoMaps(appKey: string): Promise<any> {
   if (loading) return loading
   loading = new Promise((resolve, reject) => {
     if (!appKey) {
-      reject(new Error('VITE_KAKAO_JS_KEY가 .env에 없습니다. 루트 .env에 키를 넣고 개발 서버를 다시 시작해 주세요.'))
+      reject(new Error('지도 키가 설정되지 않았어요. .env에 VITE_KAKAO_JS_KEY를 입력하고 MeetPick을 다시 실행해 주세요.'))
       return
     }
     const script = document.createElement('script')

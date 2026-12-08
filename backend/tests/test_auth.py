@@ -1,7 +1,7 @@
 import json
 from urllib.parse import parse_qs, urlparse
 
-import httpx2 as httpx
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 

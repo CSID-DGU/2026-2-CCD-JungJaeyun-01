@@ -18,6 +18,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(url, init)
   } catch (e) {
+    if (init?.signal?.aborted) throw init.signal.reason
     if (e instanceof DOMException && e.name === 'AbortError') throw e
     throw new Error(NETWORK_ERROR)
   }
@@ -125,4 +126,21 @@ export function fetchRealtime(q: RealtimeQuery, signal?: AbortSignal): Promise<R
     p.set('lng', String(q.lng))
   }
   return request(`/api/realtime?${p}`, { signal })
+}
+
+export async function fetchDrive(lat: number, lng: number, stationId: string, destination?: {lat: number; lng: number}): Promise<RouteResponse> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(new Error('자동차 경로 응답이 늦어지고 있어요. 다시 시도해 주세요.')), 12000)
+  const drive = await request<{minutes: number; path: [number, number][]; roads: string[]; distance: number; taxi: number | null}>('/api/drive', {
+    signal: controller.signal, method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({lat, lng, station_id: stationId, destination: destination && {lat: destination.lat, lng: destination.lng}}),
+  }).finally(() => clearTimeout(timer))
+  return { note: null, route: {
+    source: 'kakao', totalMinutes: drive.minutes, transfers: 0, arrivalTime: null, departureTime: null,
+    walkMinutes: null, walkMeters: null, drive, segments: [{
+      mode: 'DRIVE', path: drive.path, minutes: drive.minutes, distanceMeters: drive.distance,
+      lineName: null, lineColor: null, from: null, to: null, arrivalTime: null, departureTime: null,
+      headsign: null, stopCount: null, lineTextColor: null, intermediateStops: null, intermediateStopsSource: null,
+    }],
+  }}
 }

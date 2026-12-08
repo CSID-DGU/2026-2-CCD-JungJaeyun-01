@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Sequence
 
-import httpx2 as httpx
+import httpx
 
 from app.config import TravelParams
 from app.geo import Coord, haversine_km

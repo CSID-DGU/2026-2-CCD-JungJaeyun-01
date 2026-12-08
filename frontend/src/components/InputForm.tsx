@@ -59,8 +59,13 @@ export default function InputForm(props: Props) {
   const count = participants.length
 
   const emptySlot = participants.find(person =>
-    !person.origin && !person.friendId && /^참여자 \d+$/.test(person.name) && person.age === '20s' && !person.transport)
+    !person.origin && !person.friendId && /^참여자 \d+$/.test(person.name) )
+  function alreadyIncluded(friend: Friend) {
+    return participants.some(person => person.friendId === friend.id || (person.name.trim() === friend.name &&
+      person.origin?.lat === friend.origin?.lat && person.origin?.lng === friend.origin?.lng))
+  }
   function includeFriend(friend: Friend) {
+    if (alreadyIncluded(friend)) return
     const details = { friendId: friend.id, name: friend.name, origin: friend.origin }
     if (emptySlot) props.onChangeParticipant(emptySlot.key, details)
     else props.onAdd(details)
@@ -101,10 +106,10 @@ export default function InputForm(props: Props) {
         </div>
 
         <details className="friend-picker">
-          <summary><Star size={16} aria-hidden="true" /> 즐겨찾기에서 참여자 추가 ({friends.length})</summary>
+          <summary><Star size={16} aria-hidden="true" /> 저장한 친구 불러오기 ({friends.length})</summary>
           {friends.length === 0 && <p>참여자의 이름과 출발지를 입력한 뒤 ‘즐겨찾기에 저장’을 누르면 다음 모임에서 선택할 수 있어요.</p>}
           {friends.map(friend => {
-            const included = participants.some(person => person.friendId === friend.id)
+            const included = alreadyIncluded(friend)
             return <div className="friend-entry" key={friend.id}>
               <span><strong>{friend.name}</strong><small>{friend.origin?.name}</small></span>
               <button type="button" className="btn ghost" disabled={included || (!emptySlot && count >= MAX_PARTICIPANTS)}
@@ -190,7 +195,7 @@ export default function InputForm(props: Props) {
                   const id = saved?.id ?? String(Date.now())
                   if (persist([...friends.filter(friend => friend.id !== id), { id, name: p.name.trim(), origin: p.origin }]))
                     props.onChangeParticipant(p.key, {friendId: id})
-                }}><Star size={14} aria-hidden="true" />{unchanged ? '즐겨찾기에 저장됨' : saved ? '즐겨찾기 변경 저장' : '즐겨찾기에 저장'}</button>
+                }}><Star size={14} aria-hidden="true" />{unchanged ? `${p.name} · ${p.origin?.name} 저장됨` : saved ? '즐겨찾기 변경 저장' : '즐겨찾기에 저장'}</button>
                 {err?.origin && <p className="field-error">{err.origin}</p>}
               </div>
             </div>
@@ -226,7 +231,7 @@ export default function InputForm(props: Props) {
           })}
         </div>
         <p className="transport">
-          이동수단 <span className="chip">대중교통</span>
+          지역 순위 산정 기준 <span className="chip">대중교통</span>
           <small>지역 순위는 모든 참여자의 대중교통 이동시간을 기준으로 계산해요.</small>
         </p>
 

@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-import httpx2 as httpx
+import httpx
 
 from app.geo import Coord
 from app.providers.base import MatrixResult, RouteProvider, RouteUnavailable, SingleFlight

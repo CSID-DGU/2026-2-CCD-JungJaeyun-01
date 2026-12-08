@@ -14,7 +14,8 @@ from datetime import datetime
 from typing import Sequence
 
 from app.config import RegionConfig
-from app.geo import Coord, centroid
+from app.discovery import rising_regions
+from app.geo import Coord, centroid, haversine_km
 from app.providers.base import MatrixResult, RouteProvider
 from app.schemas import (
     AccuracyOut,
@@ -55,7 +56,7 @@ def region_reason(rank: int, metrics: RegionMetrics, metric_ranks: dict[str, int
     if best:
         return f"{pool} {', '.join(best)} 부문에서 가장 유리해 {rank}위로 선정했어요 ({detail})."
     ranks = " · ".join(f"{_METRIC_LABELS[a]} {metric_ranks[a]}위" for a in ("avg", "max", "std"))
-    return f"{ranks}로 세 지표가 고르게 좋아 {rank}위로 선정했어요 ({detail})."
+    return f"{ranks}를 반영한 종합 순위는 {rank}위예요 ({detail})."
 
 
 def _accuracy(pairs: list[AccuracyPairOut]) -> AccuracyOut | None:
@@ -103,15 +104,30 @@ def recommend_regions(
     participants = request.participants
     origins = [Coord(p.lat, p.lng) for p in participants]
     center = centroid(origins)
-    candidates = nearest_stations(stations, center, config.candidate_k)
+    candidates = nearest_stations([s for s in stations if not s.id.startswith("area-")], center, config.candidate_k)
+    baseline = list(candidates)
+    discovery = [s for s in stations if s.id.startswith("area-")] if request.recent_regions is not None else []
+    candidates.extend(discovery)
+    trends = rising_regions() if discovery else {}
     by_id = {s.id: s for s in candidates}
 
     # --- 1단계: 그래프 추정만으로 후보 전체를 점수화 (API 호출 0) -----------------------
     per_participant = [estimator.estimate(o, candidates) for o in origins]
     estimates = {st.id: [per_participant[i][st.id] for i in range(len(origins))] for st in candidates}
-    stage1 = score_regions(estimates, config.weights)[: config.shortlist_size]
+    stage1 = score_regions({s.id: estimates[s.id] for s in baseline}, config.weights)[:config.shortlist_size]
     top = [by_id[r.region_id] for r in stage1]  # 1단계 순위 순서의 후보 (넓게)
-    stage1_rank = {st.id: i for i, st in enumerate(top, 1)}
+    # Keep the pool stable across repeat searches so comparison values stay comparable.
+    def discovery_order(s):
+        times = estimates[s.id]
+        return (s.id not in trends, max(times) - min(times), max(times), s.id)
+    nearby = [s for s in discovery if max(estimates[s.id]) <= max(stage1[0].minutes) + 2 * config.picks.max_extra_minutes]
+    top.extend(sorted(nearby, key=discovery_order)[:8])
+    shared = by_id.get(request.shared_region_id)
+    if shared is not None and shared not in top:
+        top.append(shared)
+    stage1_rank = {r.region_id: i for i, r in enumerate(score_regions(
+        {s.id: estimates[s.id] for s in top}, config.weights), 1)} if discovery else {
+            st.id: i for i, st in enumerate(top, 1)}
 
     # --- 2단계: 후보 전체의 실제 소요시간 (검색당 최대 1회 호출) ---------------------------
     matrix = MatrixResult(minutes=[[None] * len(top) for _ in origins])
@@ -146,25 +162,46 @@ def recommend_regions(
 
     scores = score_regions(final, config.weights)  # 후보끼리 다시 정규화·순위 (실제 소요시간 기준)
     ranks = {attr: _rank_by(scores, attr) for attr in ("avg", "max", "std")}
-    pool = f"실제 경로 기준 후보 {len(scores)}곳 중" if used_actual else f"추정 기준 후보 {len(candidates)}곳 중"
+    pool = (f"실제 경로 기준 후보 {len(scores)}곳 중" if all(not any(v) for v in estimated_flags.values())
+            else f"추정 포함 최종 후보 {len(scores)}곳 중")
     if used_actual:
         _log_rank_changes(scores[: config.top_n], stage1_rank, estimates, by_id)
     main = scores[:config.top_n]
+    comparison = [dict(id=r.region_id, name=by_id[r.region_id].name, rank=i,
+                       avg=round(r.metrics.avg, 1), maximum=round(r.metrics.max, 1),
+                       gap=round(max(r.minutes) - min(r.minutes), 1), estimated=any(estimated_flags[r.region_id]),
+                       lowest_average=abs(r.metrics.avg - min(x.metrics.avg for x in scores)) < 1e-8)
+                  for i, r in enumerate(scores, 1)]
+    positions = {row["id"]: row["rank"] for row in comparison}
+    explanation = ""
     if main and request.recent_regions is not None:
         best = main[0]
         extra = config.picks.max_extra_minutes
         def gap(r):
             return max(r.minutes) - min(r.minutes)
-        shown_names = {by_id[r.region_id].name for r in main}
+        recent = {rid: i for i, rid in enumerate(request.recent_regions)}
         alternatives = [r for r in scores[config.top_n:]
-                        if by_id[r.region_id].name not in shown_names
-                        and r.metrics.avg <= best.metrics.avg + extra
-                        and r.metrics.max <= best.metrics.max + extra
-                        and gap(r) <= gap(best) + extra]
-        if alternatives:
-            # The history runs oldest to newest. Stable ranking breaks ties.
-            recent = {rid: i for i, rid in enumerate(request.recent_regions)}
-            main.append(min(alternatives, key=lambda r: recent.get(r.region_id, -1)))
+                        if r.metrics.avg <= best.metrics.avg + extra and r.metrics.max <= best.metrics.max + extra
+                        and gap(r) <= gap(best) + extra
+                        and all(haversine_km(by_id[r.region_id].coord, by_id[m.region_id].coord) >= 1 for m in main)]
+        chosen = next((r for r in scores if r.region_id == request.shared_region_id), None)
+        if chosen is not None and chosen not in main:
+            main.append(chosen)
+            explanation = "공유한 사람이 선택한 지역이에요."
+        elif alternatives:
+            unseen = [r for r in alternatives if r.region_id not in recent]
+            pool_new = unseen or [min(alternatives, key=lambda r: recent[r.region_id])]
+            rising = [r for r in pool_new if r.region_id in trends]
+            chosen = min(rising or pool_new, key=lambda r: (gap(r), r.metrics.max, r.metrics.avg, r.region_id))
+            main.append(chosen)
+            if rising:
+                growth, end = trends[chosen.region_id]
+                explanation = f"{end}까지 2주간 지역 나들이 검색 관심도가 직전 2주보다 {growth:g}% 올랐어요. 검색 관심도가 오른 후보 중 이동시간 차이가 가장 작아요. "
+            elif unseen:
+                explanation = "최근에 보여드리지 않은 후보 중 이동시간 차이가 가장 작은 지역이에요. "
+            else:
+                explanation = "조건에 맞는 지역을 모두 둘러봐서 가장 오래전에 본 곳을 다시 골랐어요. "
+            explanation += f"참여자 간 최장·최단 이동시간 차이는 {gap(chosen):.1f}분이에요."
     scores = main
 
     regions = []
@@ -175,10 +212,10 @@ def recommend_regions(
         level = fairness_level(gap, config.fairness)
         metric_ranks = {a: ranks[a][r.region_id] for a in ranks}
         regions.append(RegionOut(
-            rank=i,
+            rank=positions[r.region_id],
             station=StationOut(id=st.id, name=st.name, lat=st.coord.lat, lng=st.coord.lng, lines=list(st.lines)),
             score=round(r.score, 4),
-            reason=region_reason(i, r.metrics, metric_ranks, pool),
+            reason=region_reason(positions[r.region_id], r.metrics, metric_ranks, pool),
             stage1_rank=stage1_rank[r.region_id],
             metrics=MetricsOut(avg_minutes=round(r.metrics.avg, 1), max_minutes=round(r.metrics.max, 1),
                                std_minutes=round(r.metrics.std, 1)),
@@ -204,6 +241,7 @@ def recommend_regions(
     return RegionRecommendResponse(
         regions=regions,
         meta=RegionRecommendMeta(
+            comparison=comparison, discovery_reason=explanation,
             purpose=request.purpose,
             centroid=LatLng(lat=round(center.lat, 6), lng=round(center.lng, 6)),
             candidate_count=len(candidates),

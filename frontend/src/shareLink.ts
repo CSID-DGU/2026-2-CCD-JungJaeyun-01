@@ -1,4 +1,5 @@
 // 추천 입력값 ↔ URL 쿼리(?s=...) 변환, 공유 메시지 문구 만들기.
+import { routeKey, type RouteEntries } from './routes'
 import { AGE_OPTIONS, MAX_PARTICIPANTS, MIN_PARTICIPANTS } from './constants'
 import type { AgeGroup, Purpose, RecommendResponse } from './types'
 import type { FormParticipant } from './validate'
@@ -7,6 +8,8 @@ export const SHARE_PARAM = 's'
 
 interface Shared {
   v: 1
+  regionId?: string
+  placeId?: string
   /** [이름, 위도, 경도, 연령대, 출발지 이름, 출발지 주소] */
   p: [string, number, number, AgeGroup, string, string, ("car" | "transit")?][]
   u: Purpose
@@ -15,6 +18,8 @@ interface Shared {
 }
 
 export interface SharedInput {
+  regionId?: string
+  placeId?: string
   participants: FormParticipant[]
   purpose: Purpose
   meetingTime: string
@@ -30,6 +35,7 @@ export function buildShareUrl(input: SharedInput, origin = window.location.origi
   const payload: Shared = {
     v: 1,
     p: input.participants.map((p) => [p.name, p.origin!.lat, p.origin!.lng, p.age, p.origin!.name, p.origin!.address, p.transport ?? 'transit']),
+    regionId: input.regionId, placeId: input.placeId,
     u: input.purpose,
     t: input.meetingTime,
   }
@@ -53,18 +59,29 @@ export function parseShareParam(value: string | null): SharedInput | null {
         origin: { id: `shared-${i}`, name: String(placeName ?? ''), address: String(address ?? ''), category: '', lat, lng },
       })
     }
-    return { participants, purpose: d.u, meetingTime: d.t }
+    return { participants, purpose: d.u, meetingTime: d.t,
+      regionId: typeof d.regionId === 'string' ? d.regionId.slice(0, 80) : undefined,
+      placeId: typeof d.placeId === 'string' ? d.placeId : undefined }
   } catch {
     return null
   }
 }
 
 /** 카카오톡 메시지 본문 (카카오 text 템플릿 한도 200자). 1위 지역, 추천 장소 3곳, 참여자별 이동시간. */
-export function buildShareText(data: RecommendResponse): string {
-  const top = data.regions[0]
-  const places = top.places.slice(0, 3).map((p) => p.name).join(', ')
-  const times = top.participants.map((p) => `${p.name} ${Math.round(p.minutes)}분`).join(' · ')
-  let text = `📍 모임 장소 1위: ${top.station.name}\n🍽 추천: ${places || '정보 없음'}\n🚇 ${times}`
+export function buildShareText(data: RecommendResponse, index = 0, placeId: string | null = null, people: FormParticipant[] = [], routes: RouteEntries = {}): string {
+  const top = data.regions[index]
+  const places = top.places.find(p => p.id === placeId)?.name
+  const times = top.participants.map((p, i) => {
+    const entry = routes[routeKey(top.station.id, i)]
+    if (people[i]?.transport === 'car') {
+      const time = entry?.status === 'ok' ? entry.route.totalMinutes + '분' : entry?.status === 'error' ? '조회 실패' : '미조회'
+      return p.name + ' 자동차 ' + time
+    }
+    const route = entry?.status === 'ok' ? entry.route : undefined
+    const estimated = route ? route.source === 'estimate' : p.is_estimated
+    return p.name + ' 대중교통 ' + (estimated ? '약 ' : '') + Math.round(route?.totalMinutes ?? p.minutes) + '분'
+  }).join(' · ')
+  let text = `📍 모임 지역: ${top.station.name}\n🍽 약속 장소: ${places || '미선택'}\n${times}`
   if (text.length > 200) text = `${text.slice(0, 199)}…`
   return text
 }

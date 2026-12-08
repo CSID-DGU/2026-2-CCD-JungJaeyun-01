@@ -332,3 +332,15 @@
 .friend-entry small { display: block; }
 .transport-field { margin: 8px 0; }
 .save-friend { display: inline-flex; gap: 6px; align-items: center; align-self: flex-start; margin-top: 8px; }
+
+.result .share-bar { position: static; margin: 20px 0 0; padding: 12px 0; box-shadow: none; }
+.share-bar .share-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.share-buttons .kakao { grid-column: 1 / -1; }
+.result-head { flex-wrap: wrap; }
+@media (max-width: 800px) {
+  .map-area:has(.map-note.error) { position: static; height: auto; min-height: 0; }
+  .map-box:has(.map-note.error) .map { display: none; }
+  .map-note.error { position: static; padding: 8px 16px; }
+  .map-note.error .state-message { padding: 8px; max-width: none; }
+  .map-note.error .state-art { display: none; }
+}

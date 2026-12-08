@@ -13,7 +13,7 @@ from datetime import date
 from difflib import SequenceMatcher
 from typing import Callable
 
-import httpx2 as httpx
+import httpx
 
 from app.geo import Coord, haversine_km
 from app.services.opening import KST

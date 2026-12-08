@@ -1566,3 +1566,30 @@ a.btn { display: inline-block; text-decoration: none; }
 .alternative button { white-space: normal; text-align: left; }
 .bars details { padding: 12px; }
 .bars summary { cursor: pointer; }
+
+.candidate-comparison { margin: 1rem 0; overflow-x: auto; }
+.candidate-comparison summary { cursor: pointer; font-weight: 650; padding: .6rem 0; }
+.candidate-comparison table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.candidate-comparison caption { text-align: left; padding: .5rem 0; }
+.candidate-comparison td, .candidate-comparison th { text-align: center; padding: .45rem .2rem; border-bottom: 1px solid #ddd; }
+.candidate-comparison small { display: block; font-size: .7rem; }
+.alternative button { flex-wrap: wrap; }
+
+.bars .bar-row {
+  grid-template-columns: minmax(3em, 1fr) minmax(3.3em, 1.4fr) auto auto;
+  min-height: 44px;
+}
+.bar-row .bar-name { white-space: normal; overflow-wrap: anywhere; }
+.bar-row .transit-summary { grid-column: 1 / -1; grid-row: 2; }
+.bar-row .route-cta { grid-column: 4; grid-row: 1; }
+.transport-tag { display: block; text-align: center; font-weight: 600; }
+.route-summary { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .bars .bar-row { gap: 4px; padding-inline: 4px; }
+  .bar-row .route-cta { padding-inline: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+.road-trace { display: block; width: 100%; max-height: 115px; color: var(--primary-dark); background: var(--primary-soft); border-radius: 6px; }
+.share-buttons { flex-wrap: wrap; }

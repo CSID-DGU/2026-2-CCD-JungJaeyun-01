@@ -23,7 +23,7 @@ python -m venv .venv || goto failed
 goto install
 
 :check_dependencies
-"%VENV_PY%" -c "import fastapi, uvicorn, dotenv, httpx2, yaml" >nul 2>&1
+"%VENV_PY%" -c "import fastapi, uvicorn, dotenv, httpx, yaml" >nul 2>&1
 if not errorlevel 1 goto run
 :install
 echo Installing MeetPick dependencies...

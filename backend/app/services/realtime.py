@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-import httpx2 as httpx
+import httpx
 
 from app.subway import SubwayNetwork, _line_hops
 

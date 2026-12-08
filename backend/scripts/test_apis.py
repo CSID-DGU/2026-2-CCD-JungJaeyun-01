@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 
-import httpx2 as httpx
+import httpx
 from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parents[2]

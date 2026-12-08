@@ -17,6 +17,7 @@ class ParticipantIn(BaseModel):
 
 
 class RegionRecommendRequest(BaseModel):
+    shared_region_id: str | None = Field(default=None, max_length=80)
     recent_regions: list[str] | None = Field(default=None, max_length=64)
     participants: list[ParticipantIn] = Field(min_length=2, max_length=5)
     purpose: Purpose
@@ -116,7 +117,20 @@ class Phase2Out(BaseModel):
     candidates: int = 0      # 경로 API로 확인한 후보 수 (SHORTLIST_SIZE)
 
 
+class CandidateComparison(BaseModel):
+    id: str
+    name: str
+    rank: int
+    avg: float
+    maximum: float
+    gap: float
+    estimated: bool
+    lowest_average: bool
+
+
 class RegionRecommendMeta(BaseModel):
+    comparison: list[CandidateComparison] = Field(default_factory=list)
+    discovery_reason: str = ""
     purpose: Purpose
     centroid: LatLng
     candidate_count: int
@@ -255,6 +269,15 @@ class RouteRequest(BaseModel):
     lng: float = Field(ge=124.0, le=132.0)
     station_id: str
     meeting_time: datetime | None = None   # 없으면 기본 약속 시간
+
+
+class DriveDestination(BaseModel):
+    lat: float = Field(ge=33, le=39)
+    lng: float = Field(ge=124, le=132)
+
+
+class DriveRequest(RouteRequest):
+    destination: DriveDestination | None = None
 
 
 class RouteResponse(BaseModel):

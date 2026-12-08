@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-import httpx2 as httpx
+import httpx
 from fastapi import APIRouter, Depends, Query
 
 from app import settings

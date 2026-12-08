@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-import httpx2 as httpx
+import httpx
 import yaml
 from dotenv import load_dotenv
 

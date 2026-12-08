@@ -1,4 +1,4 @@
-import httpx2 as httpx
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 

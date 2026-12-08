@@ -6,7 +6,7 @@ import random
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 
-import httpx2 as httpx
+import httpx
 
 from app.services.places_cache import PlacesCache
 from app.stations import Station

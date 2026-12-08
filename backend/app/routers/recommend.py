@@ -18,6 +18,7 @@ from app.schemas import (
     RegionRecommendResponse,
     RouteOut,
     RouteRequest,
+    DriveRequest,
     RouteResponse,
 )
 from app.services import get_estimator, get_place_service, get_rating_service, get_route_provider, get_routes_store
@@ -126,21 +127,48 @@ def get_usage(store: RoutesStore = Depends(get_routes_store), provider: RoutePro
 
 
 @route_router.post("/drive")
-def drive(request: RouteRequest, stations: tuple[Station, ...] = Depends(get_stations)):
-    import httpx2 as httpx
+def drive(request: DriveRequest, stations: tuple[Station, ...] = Depends(get_stations)):
+    import httpx
     station = next((s for s in stations if s.id == request.station_id), None)
     if station is None:
         raise HTTPException(404, "알 수 없는 도착역입니다.")
     if not settings.KAKAO_REST_API_KEY:
         raise HTTPException(503, "카카오 REST 키 설정이 필요해요.")
+    destination = request.destination or station.coord
     try:
         response = httpx.get("https://apis-navi.kakaomobility.com/v1/directions",
                              headers={"Authorization": "KakaoAK " + settings.KAKAO_REST_API_KEY},
                              params={"origin": f"{request.lng},{request.lat}",
-                                     "destination": f"{station.coord.lng},{station.coord.lat}",
-                                     "summary": "true"}, timeout=8)
+                                     "destination": f"{destination.lng},{destination.lat}",
+                                     "summary": "false"}, timeout=8)
         response.raise_for_status()
-        summary = response.json()["routes"][0]["summary"]
-        return {"minutes": round(summary["duration"] / 60), "taxi": (summary.get("fare") or {}).get("taxi")}
+        route = response.json()["routes"][0]
+        if route["result_code"] != 0:
+            raise HTTPException(422, "이 출발지와 목적지 사이의 자동차 경로를 찾지 못했어요.")
+        summary = route["summary"]
+        path, roads = [], []
+        for section in route["sections"]:
+            for road in section["roads"]:
+                vertices = road["vertexes"]
+                if len(vertices) < 4 or len(vertices) % 2:
+                    raise ValueError("incomplete road")
+                for lng, lat in zip(vertices[::2], vertices[1::2]):
+                    if not (-180 <= lng <= 180 and -90 <= lat <= 90):
+                        raise ValueError("invalid coordinate")
+                    if not path or path[-1] != [lat, lng]:
+                        path.append([lat, lng])
+                name = road.get("name")
+                if name and (not roads or roads[-1] != name):
+                    roads.append(name)
+        if len(path) < 2 or summary["duration"] < 0 or summary["distance"] < 0:
+            raise ValueError("incomplete route")
+        return {"minutes": max(1, round(summary["duration"] / 60)), "distance": summary["distance"],
+                "path": path, "roads": roads, "taxi": (summary.get("fare") or {}).get("taxi")}
+    except httpx.TimeoutException:
+        raise HTTPException(504, "자동차 경로 응답이 늦어지고 있어요. 다시 시도해 주세요.")
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code in (401, 403):
+            raise HTTPException(503, "카카오 자동차 길찾기 권한을 확인해 주세요.") from exc
+        raise HTTPException(503, "자동차 길찾기 서비스에 연결할 수 없어요.") from exc
     except (httpx.HTTPError, KeyError, IndexError, ValueError, TypeError):
-        raise HTTPException(503, "자동차 경로를 조회할 수 없어요. 카카오모빌리티 권한과 경로를 확인해 주세요.")
+        raise HTTPException(503, "자동차 경로 정보를 받지 못했어요. 잠시 뒤 다시 시도해 주세요.")

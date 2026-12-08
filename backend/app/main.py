@@ -1,4 +1,7 @@
 import logging
+import os
+from contextlib import asynccontextmanager
+from threading import Thread
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +18,15 @@ if not _app_logger.handlers:
     _handler.setFormatter(logging.Formatter("%(levelname)s:     [%(name)s] %(message)s"))
     _app_logger.addHandler(_handler)
 
-app = FastAPI(title="Meetup Recommender API")
+@asynccontextmanager
+async def lifespan(app):
+    if os.getenv("NAVER_CLIENT_ID") and os.getenv("NAVER_CLIENT_SECRET"):
+        from scripts.refresh_discovery_trends import refresh_if_needed
+        Thread(target=refresh_if_needed, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Meetup Recommender API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

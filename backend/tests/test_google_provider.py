@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import httpx2 as httpx
+import httpx
 import pytest
 
 from app.geo import Coord
